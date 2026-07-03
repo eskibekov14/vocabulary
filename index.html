@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Слова — RU → EN, A1–B2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#101319; --bg-2:#161a22; --surface:#1c212b; --surface-2:#232a36;
+    --ink:#eef1f6; --muted:#8791a3; --amber:#f0b429; --green:#35c98b; --rose:#f2706d;
+    --line:rgba(255,255,255,0.08); --line-2:rgba(255,255,255,0.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Onest',system-ui,sans-serif;
+    background:radial-gradient(1200px 700px at 50% -10%, #1a2030 0%, var(--bg) 55%);
+    color:var(--ink);min-height:100vh;display:flex;flex-direction:column;align-items:center;
+    padding:24px 18px 40px;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{width:100%;max-width:520px;display:flex;flex-direction:column;flex:1}
+
+  header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:22px}
+  .brand{font-family:'Unbounded';font-weight:800;font-size:19px;letter-spacing:-0.02em}
+  .brand span{color:var(--amber)}
+  .counter{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .counter b{color:var(--ink);font-weight:600}
+
+  /* ---------- level screen ---------- */
+  .levels{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
+  .levels .lead{font-family:'Unbounded';font-weight:700;font-size:26px;letter-spacing:-.02em;margin-bottom:2px}
+  .levels .sub{color:var(--muted);font-size:14.5px;margin-bottom:14px;line-height:1.5}
+  .lvl-btn{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+    background:var(--surface);border:1px solid var(--line);border-radius:16px;
+    padding:18px 20px;cursor:pointer;color:var(--ink);text-align:left;transition:all .18s;font-family:'Onest';
+  }
+  .lvl-btn:hover{border-color:var(--amber);transform:translateY(-2px)}
+  .lvl-code{font-family:'Unbounded';font-weight:700;font-size:20px;min-width:46px}
+  .lvl-name{font-size:14px;color:var(--muted);flex:1;margin-left:4px}
+  .lvl-count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .lvl-btn.all{background:linear-gradient(160deg,#25303f,#1c232e);border-color:var(--line-2)}
+  .lvl-btn.all .lvl-code{color:var(--amber)}
+
+  /* ---------- quiz ---------- */
+  .quiz{display:none;flex-direction:column;flex:1}
+  .quiz.show{display:flex}
+  .track{height:5px;background:var(--surface);border-radius:99px;overflow:hidden;margin-bottom:26px}
+  .fill{height:100%;width:0;background:linear-gradient(90deg,var(--amber),var(--green));border-radius:99px;transition:width .45s cubic-bezier(.2,.7,.2,1)}
+
+  .stage{flex:1;display:flex;align-items:center;justify-content:center;perspective:1400px;min-height:270px}
+  .card{width:100%;position:relative;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,.9,.3,1)}
+  .card.flipped{transform:rotateY(180deg)}
+  .face{
+    position:relative;border-radius:26px;background:var(--surface);border:1px solid var(--line);
+    padding:34px 30px;min-height:270px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  }
+  .face.back{position:absolute;inset:0;transform:rotateY(180deg)}
+  .face.back.ok{background:linear-gradient(180deg,#1d2733,#1a2029);border-color:rgba(53,201,139,.4)}
+  .face.back.no{background:linear-gradient(180deg,#2a2124,#221b1d);border-color:rgba(242,112,109,.4)}
+
+  .badge{position:absolute;top:16px;left:18px;font-family:'Unbounded';font-weight:700;font-size:12px;color:var(--amber);letter-spacing:.05em}
+  .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+  .word{font-family:'Unbounded';font-weight:700;font-size:clamp(30px,9vw,48px);line-height:1.05;text-align:center;letter-spacing:-.02em}
+  .word.en{color:var(--green)}
+  .word.en.no{color:var(--rose)}
+  .alts{color:var(--muted);font-size:14px;margin-top:14px;text-align:center}
+  .typed{color:var(--rose);font-size:13.5px;margin-top:10px}
+
+  .inputRow{margin-top:24px;display:flex;gap:10px}
+  .inputRow input{
+    flex:1;background:var(--bg-2);border:1px solid var(--line-2);color:var(--ink);
+    border-radius:14px;padding:14px 16px;font-family:'Onest';font-size:17px;text-align:center;
+  }
+  .inputRow input:focus{outline:none;border-color:var(--amber)}
+  .inputRow input:disabled{opacity:.55}
+  .check{
+    background:var(--amber);color:#241a02;border:none;border-radius:14px;padding:0 22px;
+    font-family:'Onest';font-weight:600;font-size:15px;cursor:pointer;transition:transform .12s,opacity .2s;
+  }
+  .check:hover{transform:translateY(-1px)}
+  .check:active{transform:scale(.96)}
+
+  .hint{font-size:14px;color:var(--muted);height:20px;text-align:center;margin-top:14px}
+  @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+  .stage.wrong{animation:shake .5s}
+
+  .actions{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+  .btn{font-family:'Onest';font-size:13.5px;font-weight:500;color:var(--muted);background:transparent;
+    border:1px solid var(--line-2);border-radius:99px;padding:9px 16px;cursor:pointer;transition:all .18s}
+  .btn:hover{color:var(--ink);border-color:var(--ink)}
+
+  /* ---------- done ---------- */
+  .done{display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;flex:1;gap:16px}
+  .done.show{display:flex}
+  .done .big{font-family:'Unbounded';font-weight:800;font-size:38px}
+  .done p{color:var(--muted);max-width:300px}
+  .done .row{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;justify-content:center}
+  .done .go{background:var(--amber);color:#241a02;border:none;font-weight:600;padding:13px 24px;font-size:15px;border-radius:99px;cursor:pointer}
+  .done .ghost{background:transparent;color:var(--muted);border:1px solid var(--line-2);padding:13px 22px;font-size:15px;border-radius:99px;cursor:pointer}
+
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Сло<span>ва</span></div>
+    <div class="counter" id="counterWrap" style="visibility:hidden">Выучено <b id="learned">0</b> / <span id="total">0</span></div>
+  </header>
+
+  <!-- LEVEL SELECT -->
+  <section class="levels" id="levelScreen">
+    <div>
+      <div class="lead">Русский → English</div>
+      <div class="sub">Показываю русское слово — вы вводите перевод на английский. Выберите уровень.</div>
+    </div>
+    <button class="lvl-btn" data-level="A1"><span class="lvl-code">A1</span><span class="lvl-name">Начальный — базовые слова</span><span class="lvl-count" id="c-A1"></span></button>
+    <button class="lvl-btn" data-level="A2"><span class="lvl-code">A2</span><span class="lvl-name">Элементарный — быт и действия</span><span class="lvl-count" id="c-A2"></span></button>
+    <button class="lvl-btn" data-level="B1"><span class="lvl-code">B1</span><span class="lvl-name">Средний — идеи и мнения</span><span class="lvl-count" id="c-B1"></span></button>
+    <button class="lvl-btn" data-level="B2"><span class="lvl-code">B2</span><span class="lvl-name">Выше среднего — абстрактное</span><span class="lvl-count" id="c-B2"></span></button>
+    <button class="lvl-btn all" data-level="ALL"><span class="lvl-code">Все</span><span class="lvl-name">Все уровни вперемешку</span><span class="lvl-count" id="c-ALL"></span></button>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="quiz" id="quiz">
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="stage" id="stage">
+      <div class="card" id="card">
+        <div class="face front">
+          <span class="badge" id="badge">A1</span>
+          <div class="eyebrow">Переведите на английский</div>
+          <div class="word" id="ru">—</div>
+        </div>
+        <div class="face back" id="back">
+          <div class="eyebrow" id="backLabel">Перевод</div>
+          <div class="word en" id="en">—</div>
+          <div class="alts" id="alts"></div>
+          <div class="typed" id="typed"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="inputRow">
+      <input id="answer" type="text" placeholder="Английский перевод…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="check" id="checkBtn">Проверить</button>
+    </div>
+    <div class="hint" id="hint">Введите слово и нажмите Enter</div>
+
+    <div class="actions">
+      <button class="btn" id="skip">Не знаю</button>
+      <button class="btn" id="changeLevel">Сменить уровень</button>
+    </div>
+  </section>
+
+  <!-- DONE -->
+  <section class="done" id="done">
+    <div class="big">Готово 🎉</div>
+    <p>Вы прошли всю колоду. Слова, где вы ошибались, встречались чаще.</p>
+    <div class="row">
+      <button class="go" id="again">Пройти заново</button>
+      <button class="ghost" id="backToLevels">Сменить уровень</button>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ==================== VOCABULARY (A1–B2) ==================== */
+const DATA={
+A1:`привет - hello/hi
+пока - bye/goodbye
+да - yes
+нет - no
+спасибо - thank you/thanks
+пожалуйста - please/welcome
+извини - sorry/excuse me
+имя - name
+дом - house/home
+семья - family
+мама - mom/mother
+папа - dad/father
+брат - brother
+сестра - sister
+друг - friend
+вода - water
+хлеб - bread
+молоко - milk
+яблоко - apple
+кофе - coffee
+чай - tea
+кошка - cat
+собака - dog
+день - day
+ночь - night
+утро - morning
+солнце - sun
+книга - book
+стол - table
+стул - chair
+дверь - door
+окно - window
+город - city/town
+школа - school
+машина - car
+рука - hand/arm
+голова - head
+глаз - eye
+красный - red
+синий - blue
+белый - white
+чёрный - black
+большой - big/large
+маленький - small/little
+хороший - good
+плохой - bad
+один - one
+два - two
+три - three
+идти - go
+есть - eat`,
+
+A2:`работа - work/job
+деньги - money
+магазин - shop/store
+еда - food
+завтрак - breakfast
+обед - lunch
+ужин - dinner/supper
+время - time
+неделя - week
+месяц - month
+год - year
+погода - weather
+дождь - rain
+снег - snow
+ветер - wind
+лето - summer
+зима - winter
+весна - spring
+осень - autumn/fall
+одежда - clothes/clothing
+цвет - colour/color
+музыка - music
+фильм - film/movie
+язык - language
+страна - country
+улица - street
+комната - room
+кровать - bed
+кухня - kitchen
+письмо - letter
+вопрос - question
+ответ - answer
+любить - love
+знать - know
+думать - think
+говорить - speak/talk/say
+писать - write
+читать - read
+покупать - buy
+помогать - help
+играть - play
+дорогой - expensive/dear
+дешёвый - cheap
+быстрый - fast/quick
+медленный - slow
+тёплый - warm
+холодный - cold
+счастливый - happy
+грустный - sad`,
+
+B1:`здоровье - health
+болезнь - illness/disease
+врач - doctor
+больница - hospital
+лекарство - medicine
+образование - education
+университет - university
+знание - knowledge
+опыт - experience
+навык - skill
+успех - success
+ошибка - mistake/error
+проблема - problem
+решение - solution/decision
+цель - goal/aim
+причина - reason/cause
+результат - result
+пример - example
+разница - difference
+возможность - opportunity/possibility
+свобода - freedom
+власть - power/authority
+закон - law
+общество - society
+природа - nature
+будущее - future
+прошлое - past
+развитие - development
+изменение - change
+рост - growth
+безопасность - safety/security
+мнение - opinion
+совет - advice
+внимание - attention
+чувство - feeling
+надежда - hope
+страх - fear
+радость - joy
+объяснять - explain
+предлагать - offer/suggest/propose
+решать - decide/solve
+получать - receive/get
+терять - lose
+достигать - achieve/reach
+сравнивать - compare
+описывать - describe
+важный - important
+трудный - difficult/hard
+интересный - interesting`,
+
+B2:`достижение - achievement
+преимущество - advantage
+недостаток - disadvantage/drawback
+последствие - consequence
+влияние - influence/impact
+поведение - behaviour/behavior
+отношение - relationship/attitude
+ответственность - responsibility
+обязанность - duty/obligation
+требование - requirement/demand
+предложение - suggestion/proposal/offer
+утверждение - statement/claim
+доказательство - proof/evidence
+исследование - research/study
+уверенность - confidence/certainty
+подход - approach
+источник - source
+намерение - intention
+восприятие - perception
+осознание - awareness
+убеждение - belief/conviction
+предположение - assumption
+вывод - conclusion
+преодолевать - overcome
+осуществлять - implement
+подчёркивать - emphasize/emphasise
+учитывать - consider
+представлять - present/represent/imagine
+обеспечивать - provide/ensure
+воспринимать - perceive
+предполагать - assume/suppose
+избегать - avoid
+поддерживать - support/maintain
+приобретать - acquire/gain
+существенный - significant/essential
+подробный - detailed
+надёжный - reliable
+очевидный - obvious/evident
+сложный - complex/complicated
+устойчивый - stable/sustainable
+неизбежный - inevitable
+приблизительный - approximate
+тщательный - thorough
+искренний - sincere/genuine
+щедрый - generous
+скромный - modest/humble`
+};
+
+function parseLevel(text, level){
+  return text.trim().split('\n').map(line=>{
+    const i=line.indexOf(' - ');
+    if(i<0) return null;
+    const ru=line.slice(0,i).trim();
+    const en=line.slice(i+3).split('/').map(s=>s.trim()).filter(Boolean);
+    return {ru,en,level};
+  }).filter(Boolean);
+}
+const BANK={};
+let allCount=0;
+for(const lv of ['A1','A2','B1','B2']){ BANK[lv]=parseLevel(DATA[lv],lv); allCount+=BANK[lv].length; }
+
+/* ==================== MATCHING ==================== */
+function normEn(s){
+  return s.toLowerCase().trim()
+    .replace(/[.,!?;:"'`]/g,'')
+    .replace(/\b(to|a|an|the)\b/g,' ')   // ignore articles & infinitive "to"
+    .replace(/\s+/g,' ').trim();
+}
+function lev(a,b){
+  const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);
+  for(let j=0;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[m][n];
+}
+function checkEn(input, answers){
+  const s=normEn(input);
+  if(!s) return false;
+  return answers.some(a=>{
+    const t=normEn(a);
+    if(s===t) return true;
+    if(t.length>=5 && lev(s,t)<=1) return true;   // forgive one typo on longer words
+    return false;
+  });
+}
+
+/* ==================== SPEECH (English playback) ==================== */
+let enVoice=null;
+function pickVoice(){
+  if(!('speechSynthesis' in window)) return;
+  const v=speechSynthesis.getVoices();
+  enVoice = v.find(x=>/en[-_]US/i.test(x.lang)) || v.find(x=>/^en/i.test(x.lang)) || null;
+}
+pickVoice();
+if('speechSynthesis' in window) speechSynthesis.onvoiceschanged=pickVoice;
+function speakEn(text){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='en-US'; if(enVoice)u.voice=enVoice; u.rate=.9;
+  speechSynthesis.speak(u);
+}
+
+/* ==================== STATE ==================== */
+let deck=[], learned=0, total=0, busy=false, answered=false, lastLevel='A1';
+
+/* ==================== ELEMENTS ==================== */
+const el=id=>document.getElementById(id);
+const levelScreen=el('levelScreen'), quiz=el('quiz'), doneEl=el('done'), counterWrap=el('counterWrap');
+const ruEl=el('ru'), enEl=el('en'), altsEl=el('alts'), typedEl=el('typed'), badgeEl=el('badge');
+const cardEl=el('card'), backEl=el('back'), backLabel=el('backLabel'), stageEl=el('stage');
+const fillEl=el('fill'), learnedEl=el('learned'), totalEl=el('total'), hintEl=el('hint');
+const inputEl=el('answer'), checkBtn=el('checkBtn');
+
+/* fill level counts */
+['A1','A2','B1','B2'].forEach(lv=>el('c-'+lv).textContent=BANK[lv].length+' слов');
+el('c-ALL').textContent=allCount+' слов';
+
+/* ==================== FLOW ==================== */
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function startLevel(level){
+  lastLevel=level;
+  const pool = level==='ALL' ? ['A1','A2','B1','B2'].flatMap(lv=>BANK[lv]) : BANK[level];
+  deck = shuffle(pool.map(c=>({...c})));
+  total=deck.length; learned=0;
+  levelScreen.style.display='none';
+  doneEl.classList.remove('show');
+  quiz.classList.add('show');
+  counterWrap.style.visibility='visible';
+  totalEl.textContent=total;
+  updateProgress();
+  next();
+}
+
+function updateProgress(){
+  learnedEl.textContent=learned;
+  fillEl.style.width = total? (learned/total*100)+'%' : '0%';
+}
+
+function next(){
+  if(deck.length===0){ finish(); return; }
+  busy=false; answered=false;
+  cardEl.classList.remove('flipped');
+  backEl.classList.remove('ok','no');
+  typedEl.textContent='';
+  const card=deck[0];
+  ruEl.textContent=card.ru;
+  badgeEl.textContent=card.level;
+  inputEl.disabled=false; inputEl.value=''; inputEl.focus();
+  hintEl.textContent='Введите слово и нажмите Enter';
+}
+
+function reveal(correct, typedText){
+  const card=deck[0];
+  backLabel.textContent = correct ? 'Верно ✓' : 'Правильный ответ';
+  backLabel.style.color = correct ? 'var(--green)' : 'var(--rose)';
+  enEl.textContent = card.en[0];
+  enEl.className = 'word en' + (correct?'':' no');
+  altsEl.textContent = card.en.length>1 ? 'также: '+card.en.slice(1).join(', ') : '';
+  typedEl.textContent = (!correct && typedText.trim()) ? 'Вы ввели: '+typedText.trim() : '';
+  backEl.classList.add(correct?'ok':'no');
+  cardEl.classList.add('flipped');
+  speakEn(card.en[0]);   // pronounce the English word
+}
+
+function submit(){
+  if(answered||busy) return;
+  const val=inputEl.value;
+  if(!val.trim()) return;
+  answered=true; busy=true;
+  inputEl.disabled=true;
+  const card=deck[0];
+
+  if(checkEn(val, card.en)){
+    reveal(true, val);
+    hintEl.textContent='';
+    deck.shift(); learned++; updateProgress();
+    setTimeout(next,3000);
+  } else {
+    reveal(false, val);
+    stageEl.classList.remove('wrong'); void stageEl.offsetWidth; stageEl.classList.add('wrong');
+    hintEl.textContent='Карточка ушла в конец';
+    const c=deck.shift(); deck.push(c);
+    setTimeout(next,3000);
+  }
+}
+
+function skip(){
+  if(answered||busy) return;
+  answered=true; busy=true;
+  inputEl.disabled=true;
+  reveal(false, '');
+  backLabel.textContent='Ответ';
+  hintEl.textContent='Карточка ушла в конец';
+  const c=deck.shift(); deck.push(c);
+  setTimeout(next,3000);
+}
+
+function finish(){
+  quiz.classList.remove('show');
+  doneEl.classList.add('show');
+  counterWrap.style.visibility='hidden';
+}
+
+function toLevels(){
+  quiz.classList.remove('show');
+  doneEl.classList.remove('show');
+  levelScreen.style.display='flex';
+  counterWrap.style.visibility='hidden';
+}
+
+/* ==================== EVENTS ==================== */
+document.querySelectorAll('.lvl-btn').forEach(b=>
+  b.addEventListener('click',()=>startLevel(b.dataset.level)));
+checkBtn.addEventListener('click',submit);
+inputEl.addEventListener('keydown',e=>{ if(e.key==='Enter') submit(); });
+el('skip').addEventListener('click',skip);
+el('changeLevel').addEventListener('click',toLevels);
+el('again').addEventListener('click',()=>startLevel(lastLevel));
+el('backToLevels').addEventListener('click',toLevels);
+</script>
+</body>
+</html>
